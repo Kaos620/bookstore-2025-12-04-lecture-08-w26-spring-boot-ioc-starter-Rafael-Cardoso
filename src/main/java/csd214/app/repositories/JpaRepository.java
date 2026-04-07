@@ -1,5 +1,5 @@
 package csd214.app.repositories;
-import csd214.bookstore.entities.ProductEntity;
+import csd214.app.entities.ProductEntity;
 import jakarta.persistence.*;
 import java.util.List;
 

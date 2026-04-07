@@ -15,6 +15,14 @@ public interface ProductRepository extends JpaRepository<ProductEntity, Long> {
 // Spring Data JPA automatically provides:
 // save(), findById(), findAll(), deleteById(), count(), deleteAll()
 
+    default List<ProductEntity> findByPriceLessThan(double price){
+        return List.of();
+    };
+
+    default List<ProductEntity> findByNameContainingIgnoreCase(String name){
+        return List.of();
+    };
+
     @Override
     default Optional<ProductEntity> findById(Long aLong) {
         return Optional.empty();
@@ -44,4 +52,5 @@ public interface ProductRepository extends JpaRepository<ProductEntity, Long> {
     default List<ProductEntity> findAll(Sort sort) {
         return List.of();
     }
+
 }

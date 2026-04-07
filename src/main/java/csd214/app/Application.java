@@ -13,9 +13,16 @@ import csd214.app.services.BookstoreService;
 import org.springframework.boot.CommandLineRunner;
 import org.springframework.boot.SpringApplication;
 import org.springframework.boot.autoconfigure.SpringBootApplication;
+import org.springframework.data.domain.Example;
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.Pageable;
+import org.springframework.data.domain.Sort;
+import org.springframework.data.repository.query.FluentQuery;
 
 import java.util.List;
+import java.util.Optional;
 import java.util.Scanner;
+import java.util.function.Function;
 
 @SpringBootApplication
 public class Application implements CommandLineRunner {
@@ -25,12 +32,14 @@ public class Application implements CommandLineRunner {
     private final BookstoreService service;
     private final CashTill cashTill = new CashTill();
     private final Scanner input = new Scanner(System.in);
+    private final ProductRepository productRepository;
 
     // 2. CONSTRUCTOR INJECTION on the Main Class!
     // When Spring boots up, it creates this Application class and hands it the repository and service.
-    public Application(ProductRepository repository, BookstoreService service) {
+    public Application(ProductRepository repository, BookstoreService service, ProductRepository productRepository) {
         this.repository = repository;
         this.service = service;
+        this.productRepository = productRepository;
     }
 
     // Standard Java entry point - Starts the Spring IoC Container
@@ -57,7 +66,8 @@ public class Application implements CommandLineRunner {
             System.out.println(" 3. Delete Items");
             System.out.println(" 4. Sell item(s)");
             System.out.println(" 5. List items");
-            System.out.println(" 6. System Reset (Wipe DB)");
+            System.out.println(" 6. Search by maximum price");
+            System.out.println(" 7. System Reset (Wipe DB)");
             System.out.println("99. Quit");
             System.out.println("***********************");
             System.out.print("Enter choice: ");
@@ -76,7 +86,8 @@ public class Application implements CommandLineRunner {
                 case 3: deleteItem(); break;
                 case 4: sellItem(); break;
                 case 5: listAny(); break;
-                case 6: systemReset(); break;
+                case 6: searchByMaxPrice(); break;
+                case 7: systemReset(); break;
                 case 99: System.out.println("Goodbye."); break;
                 default: System.out.println("Invalid choice.");
             }
@@ -123,6 +134,17 @@ public class Application implements CommandLineRunner {
             System.out.println("[" + i + "] " + results.get(i));
         }
     }
+
+    public void searchByMaxPrice() {
+        System.out.println("\n--- Search By Max Price ---");
+        System.out.println("Type the value you want to set as the max for your product: ");
+        double value = input.nextDouble();
+        List<ProductEntity> results = repository.findAll();
+        if ( item instanceof results.getPrice() <= value) {
+
+            repository.findByPriceLessThan(value);
+        }
+    };
 
     public void editItem() {
         List<ProductEntity> results = repository.findAll();
