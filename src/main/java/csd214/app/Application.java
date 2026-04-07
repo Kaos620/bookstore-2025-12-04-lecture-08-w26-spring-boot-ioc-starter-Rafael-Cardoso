@@ -67,7 +67,9 @@ public class Application implements CommandLineRunner {
             System.out.println(" 4. Sell item(s)");
             System.out.println(" 5. List items");
             System.out.println(" 6. Search by maximum price");
-            System.out.println(" 7. System Reset (Wipe DB)");
+            System.out.println(" 7. Search by name");
+            System.out.println(" 8. Sell with discount");
+            System.out.println(" 9. System Reset (Wipe DB)");
             System.out.println("99. Quit");
             System.out.println("***********************");
             System.out.print("Enter choice: ");
@@ -87,7 +89,9 @@ public class Application implements CommandLineRunner {
                 case 4: sellItem(); break;
                 case 5: listAny(); break;
                 case 6: searchByMaxPrice(); break;
-                case 7: systemReset(); break;
+                case 7: searchByName(); break;
+                case 8: sellWithDiscount(); break;
+                case 9: systemReset(); break;
                 case 99: System.out.println("Goodbye."); break;
                 default: System.out.println("Invalid choice.");
             }
@@ -138,11 +142,36 @@ public class Application implements CommandLineRunner {
     public void searchByMaxPrice() {
         System.out.println("\n--- Search By Max Price ---");
         System.out.println("Type the value you want to set as the max for your product: ");
-        double value = input.nextDouble();
-        List<ProductEntity> results = repository.findAll();
-        if ( item instanceof results.getPrice() <= value) {
 
-            repository.findByPriceLessThan(value);
+        try{
+            double maxPrice = input.nextDouble();
+            List<ProductEntity> results = repository.findByPriceLessThanEqual(maxPrice);
+            if(results.isEmpty()){
+                System.out.println("No items found!");
+            } else {
+                System.out.println(results.size() + " items found!");
+                results.forEach(product -> System.out.println(product));
+            }
+
+        } catch (Exception e) {
+            System.out.println("Error: " + e.getMessage());
+            input.nextLine();
+        }
+    };
+
+    public void searchByName() {
+        System.out.println("\n--- Search By Name ---");
+        System.out.println("Type the name you want to set as the name for your product: ");
+        try{
+            String name = input.nextLine();
+            List<ProductEntity> results = repository.findByNameContainingIgnoreCase(name);
+            if(name.isEmpty() || results.isEmpty()) {
+                System.out.println("No items found!");
+            }else {
+                results.forEach(product -> System.out.println(product));
+            }
+        } catch (Exception e){
+            System.out.println("Error: " + e.getMessage());
         }
     };
 
@@ -193,6 +222,25 @@ public class Application implements CommandLineRunner {
         ProductEntity item = results.get(idx);
 
         service.performSale(item.getId());
+
+        cashTill.sellItem(new SaleableItem() {
+            @Override public void sellItem() {}
+            @Override public double getPrice() { return item.getPrice(); }
+        });
+    }
+
+    public void sellWithDiscount() {
+        List<ProductEntity> results = repository.findAll();
+        if (results.isEmpty()) return;
+        listAny();
+        System.out.print("Select index to sell: ");
+        int idx = getIntInput();
+        if (idx < 0 || idx >= results.size()) return;
+        ProductEntity item = results.get(idx);
+
+        System.out.print("% od Discount for $" + item.getPrice() + " \n");
+        double discount = ((input.nextDouble())/100);
+        service.sellWithDiscount(item.getId(), discount);
 
         cashTill.sellItem(new SaleableItem() {
             @Override public void sellItem() {}

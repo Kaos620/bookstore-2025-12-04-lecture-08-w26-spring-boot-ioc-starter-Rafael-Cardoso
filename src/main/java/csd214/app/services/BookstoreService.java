@@ -2,36 +2,41 @@ package csd214.app.services;
 
 import csd214.app.entities.ProductEntity;
 import csd214.app.entities.PublicationEntity;
+import csd214.app.entities.SaleLogEntity;
 import csd214.app.repositories.ProductRepository;
+import csd214.app.repositories.SaleLogRepository;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
-@Service // Tells Spring IoC: "I am a Service. Build me and give me my dependencies."
+@Service
 public class BookstoreService {
+    private final ProductRepository productRepo;
+    private final SaleLogRepository logRepo;
+    private final DiscountService discountService;
 
-    private final ProductRepository repository;
-
-    // INJECTION: Spring Boot sees this constructor and automatically injects the repository!
-    public BookstoreService(ProductRepository repository) {
-        this.repository = repository;
+    // Spring Injects BOTH repositories here
+    public BookstoreService(ProductRepository productRepo, SaleLogRepository logRepo, DiscountService discountService) {
+        this.productRepo = productRepo;
+        this.logRepo = logRepo;
+        this.discountService = discountService;
     }
 
-    @Transactional // Ensures database operations safely commit or rollback
+    @Transactional
     public void performSale(Long id) {
-        // findById returns an Optional in Spring, so we use .orElse(null)
-        ProductEntity item = repository.findById(id).orElse(null);
-        if (item == null) return;
+        ProductEntity item = productRepo.findById(id).orElse(null);
+        if (item != null) {
+            // Log the sale to the second table
+            logRepo.save(new SaleLogEntity(item.getProductId(), item.getPrice()));
+            System.out.println("Sale logged to Audit table.");
+        }
+    }
 
-        if (item instanceof PublicationEntity pub) {
-            if (pub.getCopies() > 0) {
-                pub.setCopies(pub.getCopies() - 1);
-                repository.save(pub);
-                System.out.println("Sold 1 copy of: " + pub.getTitle());
-            } else {
-                System.out.println("Out of stock!");
-            }
-        } else {
-            System.out.println("Sold: " + item.getName());
+    public void sellWithDiscount(Long id, double percent) {
+        ProductEntity item = productRepo.findById(id).orElse(null);
+        if (item != null) {
+            double finalPrice = discountService.applyDiscount(item.getPrice(), percent);
+            System.out.println("Final Discounted Price: $" + finalPrice);
+            performSale(id); // Logs the sale
         }
     }
 }
